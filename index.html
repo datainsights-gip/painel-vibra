@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel de Relacionamento com a Imprensa · Vibra</title>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --line:#e4e7ec; --line-2:#d0d5dd;
+  --ink:#191919; --ink-2:#5b6270; --ink-3:#8a909c;
+  --accent:#1f3864; --accent-2:#2370cd; --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --neutral:#b8bec9;
+  --amber-bg:#fff7e6; --amber-line:#f5c56b; --amber-ink:#7a4b00;
+  --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06);
+  font-family: "Segoe UI", Inter, Roboto, Arial, sans-serif; color:var(--ink); color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-size:14px;line-height:1.45}
+button,select,input{font:inherit}
+a{color:var(--accent-2)}
+.hidden{display:none!important}
+
+/* ---------- porta de entrada ---------- */
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.gate-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:32px;width:100%;max-width:440px}
+.gate-card.wide{max-width:640px}
+.gate-card h1{font-size:20px;margin:0 0 4px;color:var(--accent)}
+.gate-card p{color:var(--ink-2);margin:0 0 18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:6px}
+.field input{width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:#fff}
+.field small{color:var(--ink-3);display:block;margin-top:4px}
+.btn{border:1px solid var(--line-2);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--accent-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#2a4a82}
+.btn.small{padding:4px 10px;font-size:12px}
+.msg{margin-top:12px;font-size:13px;padding:10px 12px;border-radius:8px}
+.msg.err{background:#fdecec;color:#8a1c1c}
+.msg.ok{background:#e9f8ec;color:#145c22}
+pre.code{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:12px}
+
+/* ---------- casca do painel ---------- */
+header.top{background:var(--accent);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header.top h1{font-size:17px;margin:0;font-weight:700}
+header.top .sub{font-size:12px;opacity:.8}
+header.top .spacer{flex:1}
+header.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+header.top .btn:hover{border-color:#fff}
+nav.tabs{background:var(--surface);border-bottom:1px solid var(--line);padding:0 16px;display:flex;gap:2px;overflow-x:auto;position:sticky;top:0;z-index:5}
+nav.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:12px 12px;cursor:pointer;color:var(--ink-2);font-weight:600;white-space:nowrap}
+nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:middle}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:14px 24px 0}
+.filters label{font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px;font-weight:600}
+.filters select,.filters input{padding:7px 10px;border:1px solid var(--line-2);border-radius:8px;background:#fff;min-width:150px}
+main{padding:16px 24px 48px;max-width:1440px;margin:0 auto}
+.page-title{font-size:20px;margin:6px 0 2px}
+.page-lead{color:var(--ink-2);margin:0 0 16px;max-width:900px}
+
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:980px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card h3{font-size:14px;margin:0 0 2px}
+.card .hint{font-size:12px;color:var(--ink-3);margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.kpi .lab{font-size:12px;color:var(--ink-2);font-weight:600}
+.kpi .val{font-size:28px;font-weight:700;margin-top:2px;letter-spacing:-.5px}
+.kpi .det{font-size:12px;color:var(--ink-3)}
+
+.banner{background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber-ink);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px}
+.banner b{color:#5c3800}
+.banner ul{margin:6px 0 0;padding-left:18px}
+.banner .lnk{cursor:pointer;text-decoration:underline}
+
+/* barras horizontais */
+.hbars{display:flex;flex-direction:column;gap:6px}
+.hb{display:grid;grid-template-columns:minmax(120px,38%) 1fr 54px;gap:10px;align-items:center;font-size:13px;cursor:default}
+.hb .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.hb .t{height:16px;background:transparent;border-radius:0 4px 4px 0;position:relative}
+.hb .f{height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.hb .n{text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.hb:hover .f{filter:brightness(.9)}
+.hb.clk{cursor:pointer}
+.stack{display:flex;height:18px;border-radius:4px;overflow:hidden;gap:2px;background:var(--surface)}
+.stack span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg.cols text{font-size:11px;fill:var(--ink-2)}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;z-index:50;max-width:280px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+
+/* tabelas */
+.tbl-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.tbl-head h3{margin:0;flex:1;font-size:14px}
+.tbl-wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th{position:sticky;top:0;background:#f1f3f6;text-align:left;font-weight:600;color:var(--ink-2);padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;font-size:12px}
+table.t th.num,table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t td{padding:7px 10px;border-bottom:1px solid #f0f2f5;vertical-align:top}
+table.t tr:hover td{background:#fafbfc}
+.lnk-name{color:var(--accent-2);cursor:pointer;font-weight:600}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef1f5;color:var(--ink-2);white-space:nowrap}
+.pill.good{background:#e3f6e6;color:#0f6b1d}.pill.crit{background:#fde8e8;color:#9b1c1c}.pill.warn{background:#fff3d6;color:#7a5200}.pill.blue{background:#e3effd;color:#1b4f99}
+.muted{color:var(--ink-3)}
+.empty{color:var(--ink-3);font-style:italic;padding:8px 0}
+.scorebar{height:8px;background:#eef1f5;border-radius:4px;min-width:80px}
+.scorebar span{display:block;height:100%;background:var(--s1);border-radius:4px}
+
+/* matriz */
+table.mx td.c{text-align:center;font-variant-numeric:tabular-nums}
+
+/* calendário */
+.cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cal-nav h3{margin:0;font-size:16px;min-width:180px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cal .dh{background:#f1f3f6;font-size:11px;font-weight:700;color:var(--ink-2);padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-transform:uppercase}
+.cal .d{min-height:112px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 5px;background:#fff;overflow:hidden}
+.cal .d.out{background:#fafbfc}
+.cal .d .num{font-size:12px;font-weight:700;color:var(--ink-2)}
+.cal .d.today .num{color:#fff;background:var(--accent);border-radius:10px;padding:0 6px}
+.ev{display:block;font-size:11px;line-height:1.25;padding:2px 5px;margin-top:3px;border-radius:4px;border-left:3px solid var(--s1);background:#f3f7fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:11px;color:var(--ink-3);margin-top:2px}
+
+/* ficha */
+.ficha{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;max-width:980px;margin:0 auto}
+.ficha h2{margin:0;font-size:24px;color:var(--accent)}
+.ficha .meta{color:var(--ink-2);margin-top:4px}
+.ficha .sec{margin-top:22px}
+.ficha .sec h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.ficha .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ficha .nums div{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+.ficha .nums b{display:block;font-size:22px}
+.ficha .nums span{font-size:11px;color:var(--ink-2)}
+.ficha .lines{border-bottom:1px dashed var(--line-2);height:26px}
+.ficha .qual{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.prog{height:8px;background:#eef1f5;border-radius:4px;width:160px;display:inline-block;vertical-align:middle;margin-left:6px}
+.prog span{display:block;height:100%;background:var(--good);border-radius:4px}
+
+.weights{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 4px}
+.weights div{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;color:var(--ink-2)}
+.weights b{display:block;font-size:20px;color:var(--ink)}
+footer.ft{color:var(--ink-3);font-size:12px;text-align:center;padding:16px}
+
+@media print{
+  body{background:#fff;font-size:11px}
+  header.top,nav.tabs,.filters,.no-print,.tbl-head .btn,footer.ft{display:none!important}
+  main{padding:0;max-width:none}
+  .card,.kpi,.ficha{box-shadow:none;break-inside:avoid}
+  .tbl-wrap{max-height:none;overflow:visible;border:none}
+  table.t th{position:static}
+  .grid.g2,.grid.g3{grid-template-columns:1fr 1fr}
+  .page-break{break-before:page}
+  .ficha{border:none;padding:0}
+}
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     CONFIGURAÇÃO — é a ÚNICA parte deste arquivo que você edita.
+     url:   a URL do app da Web do Apps Script (termina em /exec)
+     cofre: o bloco gerado pela tela "Configurar acesso" deste painel.
+            Enquanto estiver null, o painel abre a tela de configuração.
+     ===================================================================== -->
+<script>
+const CONFIG = {
+  url: "https://script.google.com/macros/s/AKfycbwEqzXfA4oUAPKHUcM8KwvZqaom0DTi0O7oAYoRZbQG6w6-Lxdl7yx9hspEHGyL-APs/exec",
+  cofre: null
+};
+</script>
+
+<div id="gate"></div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div>
+      <h1>Painel de Relacionamento com a Imprensa · Vibra</h1>
+      <div class="sub" id="snap">—</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn small" id="btnReload" title="Busca os dados mais recentes da planilha">↻ Atualizar dados</button>
+    <button class="btn small" id="btnPrint" title="Ctrl+P → Salvar como PDF">⎙ PDF</button>
+    <button class="btn small" id="btnLogout">Sair</button>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="filters no-print" id="gfilters">
+    <label>Ano<select id="fAno"></select></label>
+    <label>Área<select id="fArea"></select></label>
+    <span class="muted" style="font-size:12px;padding-bottom:8px">Os filtros valem para todas as páginas e recalculam todos os números.</span>
+  </div>
+  <main id="page"></main>
+  <footer class="ft">Grupo In Press · B.I. · Painel alimentado pela planilha-mãe da Vibra via API (Apps Script).</footer>
+</div>
+<div class="tip hidden" id="tip"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   1. UTILITÁRIOS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const MES_AB = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const esc = s => s == null ? "" : String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = new Intl.NumberFormat("pt-BR");
+const fN = n => n == null || isNaN(n) ? "–" : nf.format(n);
+const fP = (n, d = 0) => n == null || isNaN(n) ? "–" : (n * 100).toFixed(d).replace(".", ",") + "%";
+const fD = s => { if (!s) return ""; const [y, m, d] = String(s).slice(0, 10).split("-"); return d ? `${d}/${m}/${y}` : s; };
+const num = v => v === null || v === "" || v === undefined ? null : (isNaN(Number(v)) ? null : Number(v));
+const yearOf = s => s ? Number(String(s).slice(0, 4)) : null;
+const monthOf = s => s ? Number(String(s).slice(5, 7)) : null;
+const ss = { get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } },
+             set(k,v){ try { sessionStorage.setItem(k, v); } catch(e){} },
+             del(k){ try { sessionStorage.removeItem(k); } catch(e){} } };
+function countBy(arr, fn){ const m = new Map(); arr.forEach(x => { const k = fn(x); if (k == null || k === "") return; m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); }
+const RESP = new Set(["Aceito", "Declinado", "Não respondeu"]);
+
+/* =====================================================================
+   2. COFRE: token cifrado com a senha (PBKDF2 + AES-GCM, no navegador)
+   ===================================================================== */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(senha, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:310000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function cifrar(token, senha){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(senha, salt);
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(token));
+  return {v:1, salt:b64(salt), iv:b64(iv), ct:b64(ct)};
+}
+async function decifrar(cofre, senha){
+  const key = await deriveKey(senha, unb64(cofre.salt));
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(cofre.iv)}, key, unb64(cofre.ct));
+  return new TextDecoder().decode(pt);
+}
+
+/* =====================================================================
+   3. CHAMADA À API
+   ===================================================================== */
+async function buscarDados(token){
+  const r = await fetch(CONFIG.url + "?token=" + encodeURIComponent(token), {method:"GET", redirect:"follow", cache:"no-store"});
+  if (!r.ok) throw new Error("A API respondeu com erro HTTP " + r.status + ".");
+  let j; try { j = await r.json(); } catch(e){ throw new Error("A API não devolveu JSON. Confira se a implantação está como 'Qualquer pessoa'."); }
+  if (!j.ok) throw new Error(j.erro || "A API recusou o pedido.");
+  return j;
+}
+
+/* =====================================================================
+   4. TELAS DE ENTRADA
+   ===================================================================== */
+function gateLogin(msg){
+  $("#gate").innerHTML = `<div class="gate-card">
+    <h1>Painel de Relacionamento com a Imprensa</h1>
+    <p>Vibra · acesso restrito</p>
+    <form id="fLogin">
+      <div class="field"><label for="pw">Senha do painel</label><input id="pw" type="password" autocomplete="current-password" autofocus></div>
+      <button class="btn primary" type="submit" style="width:100%">Entrar</button>
+    </form>
+    <div id="gmsg">${msg ? `<div class="msg err">${esc(msg)}</div>` : ""}</div>
+  </div>`;
+  $("#fLogin").onsubmit = async e => {
+    e.preventDefault();
+    const pw = $("#pw").value; if (!pw) return;
+    $("#gmsg").innerHTML = `<div class="msg ok">Conferindo a senha e buscando os dados…</div>`;
+    let token;
+    try { token = await decifrar(CONFIG.cofre, pw); }
+    catch(err){ $("#gmsg").innerHTML = `<div class="msg err">Senha incorreta.</div>`; return; }
+    await entrar(token);
+  };
+}
+function gateSetup(){
+  $("#gate").innerHTML = `<div class="gate-card wide">
+    <h1>Configurar acesso ao painel</h1>
+    <p>Esta tela aparece só enquanto o painel não estiver configurado. Ela testa a API com o seu token e gera o bloco <b>cofre</b>: o token embaralhado com a senha que você escolher. Nada sai do seu navegador.</p>
+    <div class="field"><label>URL da API</label><input id="sUrl" value="${esc(CONFIG.url)}" readonly><small>Vem do topo do arquivo (CONFIG.url).</small></div>
+    <div class="field"><label for="sTok">Token da API</label><input id="sTok" type="password" autocomplete="off"><small>O token de 48 caracteres gerado no Apps Script (etapa 3 do tutorial).</small></div>
+    <div class="field"><label for="sPw">Senha do painel (quem vai usar o painel digita esta)</label><input id="sPw" type="password" autocomplete="new-password"><small>Use pelo menos 10 caracteres. É ela que protege o token no arquivo.</small></div>
+    <div class="field"><label for="sPw2">Repita a senha</label><input id="sPw2" type="password" autocomplete="new-password"></div>
+    <button class="btn primary" id="sGo">1. Testar a API e gerar o cofre</button>
+    <div id="smsg"></div>
+  </div>`;
+  $("#sGo").onclick = async () => {
+    const tok = $("#sTok").value.trim(), pw = $("#sPw").value, pw2 = $("#sPw2").value, box = $("#smsg");
+    if (!tok) return box.innerHTML = `<div class="msg err">Cole o token.</div>`;
+    if (pw.length < 10) return box.innerHTML = `<div class="msg err">A senha precisa ter pelo menos 10 caracteres.</div>`;
+    if (pw !== pw2) return box.innerHTML = `<div class="msg err">As duas senhas não são iguais.</div>`;
+    box.innerHTML = `<div class="msg ok">Testando a API…</div>`;
+    let api;
+    try { api = await buscarDados(tok); } catch(err){ return box.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+    const cofre = await cifrar(tok, pw);
+    const linha = `  cofre: ${JSON.stringify(cofre)}`;
+    const cont = Object.entries(api.contagens).map(([k, v]) => `${k}: ${v}`).join(" · ");
+    box.innerHTML = `<div class="msg ok">API OK. ${esc(cont)}</div>
+      <p style="margin-top:16px"><b>2.</b> No GitHub, abra o arquivo <code>index.html</code> e clique no lápis (Editar). Ache a linha <code>cofre: null</code>, perto do topo, troque-a pela linha abaixo e clique em <b>Commit changes</b>.</p>
+      <pre class="code" id="sLine">${esc(linha)}</pre>
+      <button class="btn" id="sCopy">Copiar a linha</button>
+      <button class="btn primary" id="sEnter" style="margin-left:8px">3. Abrir o painel agora (só nesta sessão)</button>`;
+    $("#sCopy").onclick = () => { navigator.clipboard.writeText(linha).then(() => $("#sCopy").textContent = "Copiado ✔", () => alert("Selecione e copie a linha manualmente.")); };
+    $("#sEnter").onclick = () => iniciarApp(api, tok);
+  };
+}
+async function entrar(token){
+  try { const api = await buscarDados(token); iniciarApp(api, token); }
+  catch(err){ ss.del("vibra_tok"); gateLogin(err.message); }
+}
+
+/* =====================================================================
+   5. ESTADO E PREPARAÇÃO DOS DADOS
+   ===================================================================== */
+let API = null, TOKEN = null, D = null;
+const ST = { page:"visao", ano:"", area:"", jor:null, calY:null, calM:null, calIni:false,
+             qSeg:"", qEd:"", qBusca:"", dNat:"", dStatus:"", dBusca:"", iTipo:"", iStatus:"", iBusca:"", jBusca:"", aIni:"" };
+
+function preparar(api){
+  const d = api.dados;
+  const jor = d.jornalistas.map(j => ({...j, QTD_CONVITES:num(j.QTD_CONVITES)||0, QTD_ACEITES:num(j.QTD_ACEITES)||0, QTD_PRESS_KITS:num(j.QTD_PRESS_KITS)||0,
+                QTD_DEMANDAS:num(j.QTD_DEMANDAS)||0, QTD_ENCONTROS:num(j.QTD_ENCONTROS)||0, TOTAL_INTERACOES:num(j.TOTAL_INTERACOES)||0, PCT:num(j.PCT_FICHA_PREENCHIDA)||0}));
+  const jorById = new Map(jor.map(j => [j.ID_JORNALISTA, j]));
+  const jorByNome = new Map(jor.map(j => [j.NOME_COMPLETO, j]));
+  const vei = d.veiculos; const veiByNome = new Map(vei.map(v => [v.VEICULO, v]));
+  const ini = d.iniciativas.map(i => ({...i, ANO:num(i.ANO), _ano: num(i.ANO) || yearOf(i.DATA_REF), _mes: i.DATA_REF ? monthOf(i.DATA_REF) : (i.MES ? MESES.indexOf(i.MES) + 1 : null)}));
+  const iniByNome = new Map(ini.map(i => [i.NOME_INICIATIVA, i]));
+  const aci = d.acionamentos.map(a => { const i = iniByNome.get(a.INICIATIVA) || {}; const j = jorByNome.get(a.NOME_JORNALISTA) || {};
+    const veic = a.VEICULO_NO_REGISTRO || a.VEICULO_ATUAL || j.VEICULO;
+    return {...a, _ano: num(a.ANO) || i._ano || null, _area: a.AREA || i.AREA || null, _veic: veic, _seg: (veiByNome.get(veic) || {}).SEGMENTO || null}; });
+  const dem = d.demandas.map(x => ({...x, _ano: num(x.ANO) || yearOf(x.DATA_RECEBIMENTO), _mes: monthOf(x.DATA_RECEBIMENTO), _dias: num(x.DIAS_ATE_DEADLINE)}));
+  const enc = d.encontros.map(e => ({...e, _ano: num(e.ANO) || yearOf(e.DATA_REF)}));
+  const age = d.agenda.map(a => ({...a, _ano: num(a.ANO) || yearOf(a.DATA_INICIO)}));
+  const pv = d.porta_vozes;
+  return {jor, jorById, jorByNome, vei, veiByNome, ini, iniByNome, aci, dem, enc, age, pv, listas: d.listas || {}};
+}
+
+/* filtros globais: devolvem SEMPRE o conjunto filtrado (todo KPI deriva daqui) */
+function F(){
+  const ano = ST.ano ? Number(ST.ano) : null, area = ST.area || null;
+  const okA = x => !ano || x._ano === ano;
+  return {
+    ini: D.ini.filter(i => okA(i) && (!area || i.AREA === area)),
+    aci: D.aci.filter(a => okA(a) && (!area || a._area === area)),
+    dem: D.dem.filter(x => okA(x) && (!area || x.AREA === area)),
+    enc: D.enc.filter(e => okA(e) && (!area || (pvArea(e.PORTA_VOZ) === area))),
+    age: D.age.filter(a => okA(a) && (!area || a.AREA === area))
+  };
+}
+function pvArea(nome){ const p = D.pv.find(x => x.NOME === nome); return p ? p.AREA : null; }
+
+/* =====================================================================
+   6. COMPONENTES VISUAIS
+   ===================================================================== */
+const tip = $("#tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t){ tip.classList.add("hidden"); return; }
+  tip.innerHTML = t.getAttribute("data-tip"); tip.classList.remove("hidden");
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+/* barras horizontais: [{l, v, tip?, onclick?}] — uma série, uma cor */
+function hbars(rows, opt = {}){
+  if (!rows.length) return `<div class="empty">Sem dados para este filtro.</div>`;
+  const max = Math.max(...rows.map(r => r.v)) || 1, fmt = opt.fmt || fN, color = opt.color || "var(--s1)";
+  return `<div class="hbars">${rows.map(r => `<div class="hb ${r.click ? "clk" : ""}" ${r.click ? `data-go="${esc(r.click)}"` : ""} data-tip="${esc(r.tip || `<b>${esc(r.l)}</b><br>${fmt(r.v)}`)}">
+    <div class="l" title="${esc(r.l)}">${esc(r.l)}</div><div class="t"><div class="f" style="width:${(r.v / max * 100).toFixed(1)}%;background:${color}"></div></div><div class="n">${fmt(r.v)}</div></div>`).join("")}</div>`;
+}
+/* colunas empilhadas em SVG: cats=[label], series=[{name,color,vals:[]}] */
+function cols(cats, series, opt = {}){
+  const W = 640, H = opt.h || 220, pl = 34, pr = 8, pt = 10, pb = 26;
+  const tot = cats.map((_, i) => series.reduce((s, se) => s + (se.vals[i] || 0), 0));
+  const max = Math.max(1, ...tot); const step = niceStep(max); const top = Math.ceil(max / step) * step;
+  const bw = (W - pl - pr) / cats.length, barW = Math.max(6, Math.min(34, bw * 0.62));
+  const y = v => pt + (H - pt - pb) * (1 - v / top);
+  let g = "";
+  for (let v = 0; v <= top; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f3"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  let bars = "";
+  cats.forEach((c, i) => {
+    let acc = 0; const x = pl + bw * i + (bw - barW) / 2;
+    const tipTxt = `<b>${esc(c)}</b><br>` + series.map(se => `${esc(se.name)}: ${fN(se.vals[i] || 0)}`).join("<br>") + (series.length > 1 ? `<br>Total: ${fN(tot[i])}` : "");
+    series.forEach((se, si) => {
+      const v = se.vals[i] || 0; if (!v) return;
+      const y1 = y(acc + v), y0 = y(acc), h = Math.max(0, y0 - y1 - (si > 0 ? 2 : 0));
+      const isTop = series.slice(si + 1).every(s2 => !(s2.vals[i]));
+      bars += isTop ? `<path d="M${x} ${y0}V${y1 + 4}q0 -4 4 -4h${barW - 8}q4 0 4 4V${y0}z" fill="${se.color}"/>` : `<rect x="${x}" y="${y1}" width="${barW}" height="${h}" fill="${se.color}"/>`;
+      acc += v;
+    });
+    bars += `<rect x="${pl + bw * i}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent" data-tip="${esc(tipTxt)}"/>`;
+    bars += `<text x="${pl + bw * i + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(c)}</text>`;
+  });
+  const leg = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  return `<svg class="cols" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opt.label || "gráfico")}">${g}${bars}<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#c9ced6"/></svg>${leg}`;
+}
+function niceStep(max){ const raw = max / 4; const p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw) || p * 10; }
+/* barra empilhada 100% */
+function stackBar(parts){
+  const tot = parts.reduce((s, p) => s + p.v, 0) || 1;
+  return `<div class="stack">${parts.filter(p => p.v).map(p => `<span style="width:${p.v / tot * 100}%;background:${p.c}" data-tip="<b>${esc(p.l)}</b><br>${fN(p.v)} (${fP(p.v / tot)})"></span>`).join("")}</div>
+    <div class="legend">${parts.map(p => `<span><i style="background:${p.c}"></i>${esc(p.l)}: <b>${fN(p.v)}</b></span>`).join("")}</div>`;
+}
+function kpi(lab, val, det){ return `<div class="kpi"><div class="lab">${esc(lab)}</div><div class="val">${val}</div><div class="det">${det || ""}</div></div>`; }
+function card(title, hint, body, cls = ""){ return `<div class="card ${cls}"><h3>${esc(title)}</h3>${hint ? `<p class="hint">${hint}</p>` : ""}${body}</div>`; }
+
+/* tabela com ordenação + exportação. cols: [{h, v:row=>valor, html?:row=>html, num?:bool}] */
+const REG = {};
+function table(id, title, colsDef, rows, opt = {}){
+  REG[id] = {title, cols: colsDef, rows, sort: REG[id] ? REG[id].sort : (opt.sort || null)};
+  return `<div class="${opt.card === false ? "" : "card"}" id="wrap-${id}">${renderTable(id)}</div>`;
+}
+function renderTable(id){
+  const R = REG[id]; let rows = R.rows.slice();
+  if (R.sort){ const {i, dir} = R.sort, f = R.cols[i].v;
+    rows.sort((a, b) => { const x = f(a), y = f(b); if (x == null || x === "") return 1; if (y == null || y === "") return -1;
+      return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR")) * dir; }); }
+  const body = rows.length ? rows.map(r => `<tr>${R.cols.map(c => `<td class="${c.num ? "num" : ""}">${c.html ? c.html(r) : esc(c.v(r) ?? "")}</td>`).join("")}</tr>`).join("")
+                           : `<tr><td colspan="${R.cols.length}" class="empty">Nenhum registro para este filtro.</td></tr>`;
+  return `<div class="tbl-head"><h3>${esc(R.title)} <span class="muted" style="font-weight:400">(${fN(rows.length)})</span></h3>
+    <button class="btn small" data-csv="${id}">CSV</button><button class="btn small" data-xlsx="${id}">Excel</button></div>
+    <div class="tbl-wrap"><table class="t"><thead><tr>${R.cols.map((c, i) => `<th class="${c.num ? "num" : ""}" data-sort="${id}:${i}">${esc(c.h)}${R.sort && R.sort.i === i ? (R.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function exportRows(id){ const R = REG[id]; return {head: R.cols.map(c => c.h), rows: R.rows.map(r => R.cols.map(c => { const v = c.v(r); return v == null ? "" : v; }))}; }
+const SNAPFILE = () => (API ? API.gerado_em.slice(0, 10) : "dados");
+function baixarCSV(id){
+  const {head, rows} = exportRows(id);
+  const cell = v => { const s = String(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = "﻿" + [head, ...rows].map(r => r.map(cell).join(";")).join("\r\n");
+  baixar(new Blob([csv], {type:"text/csv;charset=utf-8"}), `vibra_${id}_${SNAPFILE()}.csv`);
+}
+function baixarXLSX(id){
+  const go = () => {
+    if (!window.XLSX){ alert("A biblioteca de Excel não carregou (verifique a conexão ou o bloqueio da rede). O download em CSV está disponível e abre normalmente no Excel."); return; }
+    const {head, rows} = exportRows(id), ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+    ws["!cols"] = head.map((h, i) => ({wch: Math.min(60, Math.max(h.length, ...rows.slice(0, 200).map(r => String(r[i]).length)) + 2)}));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "dados"); XLSX.writeFile(wb, `vibra_${id}_${SNAPFILE()}.xlsx`);
+  };
+  if (window.XLSX) return go();
+  const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  s.onload = go; s.onerror = go; document.head.appendChild(s);
+}
+function baixar(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.csv) return baixarCSV(t.dataset.csv);
+  if (t.dataset.xlsx) return baixarXLSX(t.dataset.xlsx);
+  if (t.dataset.sort){ const [id, i] = t.dataset.sort.split(":"); const R = REG[id]; const ii = Number(i);
+    R.sort = R.sort && R.sort.i === ii ? {i: ii, dir: -R.sort.dir} : {i: ii, dir: R.cols[ii].num ? -1 : 1};
+    $("#wrap-" + id).innerHTML = renderTable(id); return; }
+  const j = t.closest("[data-jor]"); if (j){ abrirFicha(j.dataset.jor); return; }
+  const p = t.closest("[data-page]"); if (p){ irPara(p.dataset.page); return; }
+});
+const jorLink = (nome, id) => nome ? (id ? `<span class="lnk-name" data-jor="${esc(id)}">${esc(nome)}</span>` : esc(nome)) : `<span class="muted">—</span>`;
+const pillSt = s => { if (!s) return `<span class="pill warn">sem status</span>`;
+  const c = {Aceito:"good", Concluído:"good", Realizado:"good", Declinado:"crit", "Não respondeu":"", Cancelado:"crit", "Stand by":"", "Em andamento":"blue", "Em divulgação":"blue", Agendado:"blue"}[s] ?? "";
+  return `<span class="pill ${c}">${esc(s)}</span>`; };
+
+/* =====================================================================
+   7. PÁGINAS
+   ===================================================================== */
+const PAGES = [
+  ["visao",   "Visão geral",       pgVisao],
+  ["quem",    "Quem convidar?",    pgQuem],
+  ["rel",     "Convites e press kits", pgRel],
+  ["dem",     "Demandas",          pgDem],
+  ["ini",     "Iniciativas",       pgIni],
+  ["pv",      "Porta-vozes",       pgPV],
+  ["agenda",  "Agenda",            pgAgenda],
+  ["jor",     "Jornalistas",       pgJor],
+  ["pend",    "Pendências",        pgPend, 1]
+];
+
+function pendencias(){
+  const p = [];
+  const aS = D.aci.filter(a => !a.STATUS).length; if (aS) p.push({n:aS, t:"convites sem status", imp:"ficam fora da taxa de aceite e do ranking “Quem convidar?”"});
+  const iM = D.ini.filter(i => !i.MES && !i.DATA_INICIO).length; if (iM) p.push({n:iM, t:"iniciativas sem mês", imp:"não aparecem na linha do tempo nem no filtro de ano por mês"});
+  const iS = D.ini.filter(i => !i.STATUS).length; if (iS) p.push({n:iS, t:"iniciativas sem status", imp:"o andamento por área e porta-voz fica incompleto"});
+  const dD = D.dem.filter(x => !x.DATA_RECEBIMENTO).length; if (dD) p.push({n:dD, t:"demandas sem data", imp:"não entram na série mensal"});
+  const dR = D.dem.filter(x => !x.RECOMENDACAO).length; if (dR) p.push({n:dR, t:"demandas sem recomendação", imp:"não entram na taxa de atendimento"});
+  const dS = D.dem.filter(x => !x.STATUS).length; if (dS) p.push({n:dS, t:"demandas sem status", imp:""});
+  const eS = D.enc.filter(e => !e.STATUS).length; if (eS) p.push({n:eS, t:"encontros sem status", imp:"não dá para saber se aconteceram"});
+  const jE = D.jor.filter(j => !j.EDITORIA).length; if (jE) p.push({n:jE, t:"jornalistas sem editoria", imp:"o filtro por editoria cobre só parte da base"});
+  const vT = D.vei.filter(v => !v.TIER).length; if (vT) p.push({n:vT, t:"veículos sem tier", imp:"a relevância do veículo ainda não pesa no ranking"});
+  const rv = [D.jor, D.ini, D.aci, D.dem, D.enc, D.age, D.pv].reduce((s, arr) => s + arr.filter(x => x.REVISAR).length, 0); if (rv) p.push({n:rv, t:"registros marcados em REVISAR", imp:"dúvidas registradas na migração ou pelo time"});
+  return p;
+}
+
+/* ---------- 7.1 Visão geral ---------- */
+function pgVisao(){
+  const f = F(), resp = f.aci.filter(a => RESP.has(a.STATUS)), ace = resp.filter(a => a.STATUS === "Aceito").length;
+  const sens = f.dem.filter(x => x.NATUREZA === "Sensível").length;
+  const atend = f.dem.filter(x => (x.RECOMENDACAO || "").startsWith("Atender")).length, comRec = f.dem.filter(x => x.RECOMENDACAO).length;
+  const jorAtivos = new Set([...f.aci.map(a => a.ID_JORNALISTA), ...f.dem.map(x => x.ID_JORNALISTA), ...f.enc.map(e => e.ID_JORNALISTA)].filter(Boolean)).size;
+  const pend = pendencias();
+  const banner = pend.length ? `<div class="banner"><b>A base ainda tem lacunas.</b> O painel mostra o que existe e não inventa o que falta:
+    <ul>${pend.slice(0, 6).map(p => `<li><b>${fN(p.n)}</b> ${esc(p.t)}${p.imp ? ` — ${esc(p.imp)}` : ""}</li>`).join("")}</ul>
+    <span class="lnk" data-page="pend">Ver todas as pendências →</span></div>` : "";
+  // demandas por mês (ano filtrado ou o mais recente)
+  const anoRef = ST.ano ? Number(ST.ano) : Math.max(...D.dem.map(x => x._ano || 0));
+  const dm = f.dem.filter(x => x._ano === anoRef && x._mes);
+  const sOp = MES_AB.map((_, i) => dm.filter(x => x._mes === i + 1 && x.NATUREZA !== "Sensível").length);
+  const sSe = MES_AB.map((_, i) => dm.filter(x => x._mes === i + 1 && x.NATUREZA === "Sensível").length);
+  // top veículos por interações registradas
+  const vc = new Map(); f.aci.forEach(a => a._veic && vc.set(a._veic, (vc.get(a._veic) || 0) + 1)); f.dem.forEach(x => x.VEICULO && vc.set(x.VEICULO, (vc.get(x.VEICULO) || 0) + 1));
+  f.enc.forEach(e => { const v = e.VEICULO_NO_REGISTRO || e.VEICULO_ATUAL; v && vc.set(v, (vc.get(v) || 0) + 1); });
+  const topV = [...vc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  return `<h2 class="page-title">Visão geral</h2>
+  <p class="page-lead">Retrato do relacionamento da Vibra com a imprensa: quem foi acionado, o que chegou da imprensa, o que está em andamento.</p>
+  ${banner}
+  <div class="kpis">
+    ${kpi("Jornalistas na base", fN(D.jor.length), `${fN(jorAtivos)} com interação no filtro`)}
+    ${kpi("Convites e press kits", fN(f.aci.length), `${fN(resp.length)} com resposta`)}
+    ${kpi("Taxa de aceite", fP(resp.length ? ace / resp.length : null), resp.length ? `${fN(ace)} aceites de ${fN(resp.length)} respondidos` : "sem convites respondidos")}
+    ${kpi("Demandas da imprensa", fN(f.dem.length), `${fN(sens)} sensíveis (${fP(f.dem.length ? sens / f.dem.length : null)})`)}
+    ${kpi("Demandas atendidas", fP(comRec ? atend / comRec : null), `${fN(atend)} de ${fN(comRec)} com recomendação`)}
+    ${kpi("Iniciativas", fN(f.ini.length), `${fN(f.ini.filter(i => ["Em andamento","Em divulgação","Em aprovação","Em apuração"].includes(i.STATUS)).length)} em andamento`)}
+    ${kpi("Encontros", fN(f.enc.length), `${fN(f.enc.filter(e => e.STATUS === "Realizado").length)} realizados`)}
+  </div>
+  <div class="grid g2">
+    ${card(`Demandas recebidas por mês · ${anoRef || ""}`, "Contatos que partiram da imprensa, separados por natureza.", cols(MES_AB, [{name:"Oportunidade", color:"var(--s1)", vals:sOp}, {name:"Sensível", color:"var(--s2)", vals:sSe}], {label:"Demandas por mês"}))}
+    ${card("Iniciativas por área", "Pautas, eventos, premiações e ações cadastradas.", hbars(countBy(f.ini, i => i.AREA).map(([l, v]) => ({l, v}))))}
+    ${card("Veículos com mais interações", "Convites + press kits + demandas + encontros.", hbars(topV.map(([l, v]) => ({l, v}))))}
+    ${card("Como as demandas foram tratadas", "Recomendação registrada para cada demanda.", hbars(countBy(f.dem, x => x.RECOMENDACAO || "Sem recomendação").map(([l, v]) => ({l, v}))))}
+  </div>`;
+}
+
+/* ---------- 7.2 Quem convidar? ---------- */
+const PESOS = {taxa:45, volume:25, prof:15, tier:15, K:5};
+function scoreBase(f){
+  const resp = f.aci.filter(a => RESP.has(a.STATUS)), aceTot = resp.filter(a => a.STATUS === "Aceito").length;
+  const P0 = aceTot / Math.max(resp.length, 1);
+  const by = new Map();
+  f.aci.forEach(a => { if (!a.ID_JORNALISTA || a.TIPO_ACIONAMENTO === "Envio de press kit") return; const o = by.get(a.ID_JORNALISTA) || {conv:0, resp:0, ace:0}; o.conv++; if (RESP.has(a.STATUS)) o.resp++; if (a.STATUS === "Aceito") o.ace++; by.set(a.ID_JORNALISTA, o); });
+  const encBy = countBy(f.enc, e => e.ID_JORNALISTA), demBy = countBy(f.dem.filter(x => (x.RECOMENDACAO || "").startsWith("Atender")), x => x.ID_JORNALISTA);
+  const mE = new Map(encBy), mD = new Map(demBy);
+  const ids = new Set([...by.keys(), ...mE.keys(), ...mD.keys()]);
+  const tierPts = {"Tier 1":15, "Tier 2":10, "Tier 3":5};
+  return {P0, rows: [...ids].map(id => {
+    const j = D.jorById.get(id); if (!j) return null;
+    const o = by.get(id) || {conv:0, resp:0, ace:0}, enc = mE.get(id) || 0, dem = mD.get(id) || 0;
+    const txAj = (o.ace + PESOS.K * P0) / (o.resp + PESOS.K);
+    const sT = txAj * PESOS.taxa, sV = Math.min(o.ace / 6, 1) * PESOS.volume, sP = Math.min((enc + dem) / 3, 1) * PESOS.prof;
+    const tier = (D.veiByNome.get(j.VEICULO) || {}).TIER, sR = tierPts[tier] || 0;
+    return {j, ...o, enc, dem, tx: o.resp ? o.ace / o.resp : null, txAj, tier, score: Math.round(sT + sV + sP + sR)};
+  }).filter(Boolean)};
+}
+function pgQuem(){
+  const f = F(), {P0, rows} = scoreBase(f);
+  const segs = [...new Set(rows.map(r => r.j.SEGMENTO_VEICULO).filter(Boolean))].sort(), eds = [...new Set(rows.map(r => r.j.EDITORIA).filter(Boolean))].sort();
+  const q = ST.qBusca.toLowerCase();
+  const vis = rows.filter(r => (!ST.qSeg || r.j.SEGMENTO_VEICULO === ST.qSeg) && (!ST.qEd || r.j.EDITORIA === ST.qEd) && (!q || (r.j.NOME_COMPLETO + " " + (r.j.VEICULO || "")).toLowerCase().includes(q)));
+  const semTier = D.vei.every(v => !v.TIER);
+  return `<h2 class="page-title">Quem convidar?</h2>
+  <p class="page-lead">Ranking por propensão real de aceite e por profundidade da relação, não por quem a gente lembra. Quem tem pouco histórico é puxado para a média da base até acumular evidência.</p>
+  <div class="card" style="margin-bottom:16px"><h3>Como o score é calculado (100 pontos)</h3>
+    <div class="weights"><div><b>${PESOS.taxa}</b>Taxa de aceite ajustada (suavizada com a média da base, ${fP(P0)}, peso ${PESOS.K})</div>
+    <div><b>${PESOS.volume}</b>Volume de aceites (conta conversões, não convites; teto em 6)</div>
+    <div><b>${PESOS.prof}</b>Profundidade: encontros + demandas atendidas (teto em 3)</div>
+    <div><b>${PESOS.tier}</b>Relevância do veículo (Tier 1 = 15, Tier 2 = 10, Tier 3 = 5)</div></div>
+    <p class="hint" style="margin:6px 0 0">Só entram no denominador os convites com desfecho (Aceito, Declinado, Não respondeu). Os pesos são uma escolha de negócio e podem ser ajustados com o time.${semTier ? " <b>Hoje nenhum veículo tem tier preenchido, então os 15 pontos de relevância ainda não pesam.</b>" : ""}</p></div>
+  <div class="filters no-print" style="padding:0 0 12px">
+    <label>Segmento do veículo<select data-st="qSeg"><option value="">Todos</option>${segs.map(s => `<option ${ST.qSeg === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Editoria<select data-st="qEd"><option value="">Todas</option>${eds.map(s => `<option ${ST.qEd === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Buscar<input data-st="qBusca" value="${esc(ST.qBusca)}" placeholder="nome ou veículo"></label>
+  </div>
+  ${table("ranking", "Ranking de jornalistas", [
+    {h:"Jornalista", v:r => r.j.NOME_COMPLETO, html:r => jorLink(r.j.NOME_COMPLETO, r.j.ID_JORNALISTA)},
+    {h:"Veículo", v:r => r.j.VEICULO}, {h:"Segmento", v:r => r.j.SEGMENTO_VEICULO},
+    {h:"Convites", v:r => r.conv, num:1}, {h:"Respondidos", v:r => r.resp, num:1}, {h:"Aceites", v:r => r.ace, num:1},
+    {h:"Taxa bruta", v:r => r.tx == null ? null : Math.round(r.tx * 100) / 100, html:r => fP(r.tx), num:1},
+    {h:"Taxa ajustada", v:r => Math.round(r.txAj * 100) / 100, html:r => fP(r.txAj), num:1},
+    {h:"Encontros", v:r => r.enc, num:1}, {h:"Demandas atendidas", v:r => r.dem, num:1},
+    {h:"Score", v:r => r.score, num:1, html:r => `<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><b>${r.score}</b><div class="scorebar" style="width:80px"><span style="width:${r.score}%"></span></div></div>`}
+  ], vis, {sort:{i:10, dir:-1}})}`;
+}
+
+/* ---------- 7.3 Convites e press kits ---------- */
+function pgRel(){
+  const f = F();
+  const porIni = new Map(); f.aci.forEach(a => { const o = porIni.get(a.INICIATIVA) || {ini:a.INICIATIVA, tipo:a.TIPO_INICIATIVA, ano:a._ano, mes:a.MES, tot:0, ac:0, de:0, nr:0, ou:0}; o.tot++;
+    if (a.STATUS === "Aceito") o.ac++; else if (a.STATUS === "Declinado") o.de++; else if (a.STATUS === "Não respondeu") o.nr++; else o.ou++; porIni.set(a.INICIATIVA, o); });
+  const rowsIni = [...porIni.values()];
+  const conv = f.aci.filter(a => a.TIPO_ACIONAMENTO !== "Envio de press kit");
+  const st = countBy(conv, a => a.STATUS || "Sem status"); const cor = {"Aceito":"var(--good)", "Declinado":"var(--crit)", "Não respondeu":"#8a909c", "Indefinido":"var(--s4)", "Aguardando resposta":"var(--s1)", "Já credenciado":"var(--s3)", "Sem status":"#e9ecf1"};
+  const segM = new Map(); f.aci.filter(a => RESP.has(a.STATUS)).forEach(a => { const k = a._seg || "Sem segmento"; const o = segM.get(k) || {r:0, a:0}; o.r++; if (a.STATUS === "Aceito") o.a++; segM.set(k, o); });
+  const segRows = [...segM.entries()].filter(([, o]) => o.r >= 8).map(([l, o]) => ({l, v:o.a / o.r, tip:`<b>${esc(l)}</b><br>${fN(o.a)} aceites de ${fN(o.r)} respondidos`})).sort((a, b) => b.v - a.v);
+  const fora = [...segM.entries()].filter(([, o]) => o.r < 8).map(([l]) => l);
+  const inis = [...new Set(f.aci.map(a => a.INICIATIVA))].sort();
+  const lista = f.aci.filter(a => !ST.aIni || a.INICIATIVA === ST.aIni);
+  return `<h2 class="page-title">Convites e press kits</h2>
+  <p class="page-lead">Quem foi acionado para cada iniciativa e o que respondeu. A taxa de aceite só conta quem deu retorno.</p>
+  <div class="grid g2" style="margin-bottom:16px">
+    ${card("Desfecho dos convites", `${fN(conv.length)} convites no filtro (press kits ficam de fora: não pedem resposta).`, stackBar(st.map(([l, v]) => ({l, v, c: cor[l] || "var(--s7)"}))))}
+    ${card("Taxa de aceite por segmento do veículo", `Só segmentos com 8 ou mais convites respondidos.${fora.length ? ` Fora por amostra pequena: ${esc(fora.join(", "))}.` : ""}`, hbars(segRows, {fmt: v => fP(v)}))}
+  </div>
+  ${table("por_iniciativa", "Resultado por iniciativa", [
+    {h:"Iniciativa", v:r => r.ini}, {h:"Tipo", v:r => r.tipo}, {h:"Ano", v:r => r.ano, num:1}, {h:"Mês", v:r => r.mes, html:r => r.mes ? esc(r.mes) : `<span class="pill warn">sem mês</span>`},
+    {h:"Acionados", v:r => r.tot, num:1}, {h:"Aceitos", v:r => r.ac, num:1}, {h:"Declinados", v:r => r.de, num:1}, {h:"Não resp.", v:r => r.nr, num:1}, {h:"Pendentes/outros", v:r => r.ou, num:1},
+    {h:"Taxa de aceite", v:r => { const n = r.ac + r.de + r.nr; return n ? Math.round(r.ac / n * 100) / 100 : null; }, num:1,
+     html:r => { const n = r.ac + r.de + r.nr; return !n ? `<span class="muted">–</span>` : fP(r.ac / n) + (n < 8 ? ` <span class="muted" title="menos de 8 respondidos">*</span>` : ""); }}
+  ], rowsIni, {sort:{i:4, dir:-1}})}
+  <p class="hint muted">* menos de 8 respondidos: use com cautela.</p>
+  <div class="filters no-print" style="padding:8px 0 12px"><label>Iniciativa<select data-st="aIni"><option value="">Todas</option>${inis.map(s => `<option ${ST.aIni === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label></div>
+  ${table("acionamentos", "Lista de acionamentos", [
+    {h:"Jornalista", v:a => a.NOME_JORNALISTA, html:a => jorLink(a.NOME_JORNALISTA, a.ID_JORNALISTA)}, {h:"Veículo (no registro)", v:a => a._veic},
+    {h:"Iniciativa", v:a => a.INICIATIVA}, {h:"Tipo", v:a => a.TIPO_ACIONAMENTO}, {h:"Status", v:a => a.STATUS, html:a => pillSt(a.STATUS)}, {h:"Compareceu", v:a => a.COMPARECEU}, {h:"Observações", v:a => a.OBSERVACOES}
+  ], lista)}`;
+}
+
+/* ---------- 7.4 Demandas ---------- */
+function pgDem(){
+  const f = F(), q = ST.dBusca.toLowerCase();
+  const sens = f.dem.filter(x => x.NATUREZA === "Sensível").length;
+  const atend = f.dem.filter(x => (x.RECOMENDACAO || "").startsWith("Atender")).length, comRec = f.dem.filter(x => x.RECOMENDACAO).length;
+  const prazos = f.dem.map(x => x._dias).filter(v => v != null && v >= 0).sort((a, b) => a - b);
+  const med = prazos.length ? prazos[Math.floor(prazos.length / 2)] : null;
+  const mesmoDia = prazos.filter(v => v === 0).length;
+  const lista = f.dem.filter(x => (!ST.dNat || x.NATUREZA === ST.dNat) && (!ST.dStatus || (x.STATUS || "Sem status") === ST.dStatus) &&
+    (!q || [x.VEICULO, x.NOME_JORNALISTA, x.TEMA, x.DESCRICAO].join(" ").toLowerCase().includes(q)));
+  const sts = [...new Set(f.dem.map(x => x.STATUS || "Sem status"))].sort();
+  return `<h2 class="page-title">Demandas da imprensa</h2>
+  <p class="page-lead">O que chega da imprensa para a Vibra: pedidos de posicionamento, entrevistas, informações. “Sensível” marca temas de risco de reputação.</p>
+  <div class="kpis">
+    ${kpi("Demandas", fN(f.dem.length), "")}
+    ${kpi("Sensíveis", fP(f.dem.length ? sens / f.dem.length : null), `${fN(sens)} demandas`)}
+    ${kpi("Atendidas", fP(comRec ? atend / comRec : null), `${fN(atend)} de ${fN(comRec)} com recomendação`)}
+    ${kpi("Prazo típico de resposta", med == null ? "–" : `${fN(med)} ${med === 1 ? "dia" : "dias"}`, prazos.length ? `mediana · ${fN(mesmoDia)} de ${fN(prazos.length)} para o mesmo dia` : "")}
+  </div>
+  <div class="grid g3" style="margin-bottom:16px">
+    ${card("Por área", "", hbars(countBy(f.dem, x => x.AREA).map(([l, v]) => ({l, v}))))}
+    ${card("Por tipo de pedido", "", hbars(countBy(f.dem, x => x.TIPO_DEMANDA).map(([l, v]) => ({l, v}))))}
+    ${card("Veículos que mais demandaram", "", hbars(countBy(f.dem, x => x.VEICULO).slice(0, 10).map(([l, v]) => ({l, v}))))}
+  </div>
+  <div class="filters no-print" style="padding:0 0 12px">
+    <label>Natureza<select data-st="dNat"><option value="">Todas</option>${["Oportunidade", "Sensível"].map(s => `<option ${ST.dNat === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+    <label>Status<select data-st="dStatus"><option value="">Todos</option>${sts.map(s => `<option ${ST.dStatus === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Buscar<input data-st="dBusca" value="${esc(ST.dBusca)}" placeholder="veículo, jornalista ou tema"></label>
+  </div>
+  ${table("demandas", "Demandas", [
+    {h:"Recebida", v:x => x.DATA_RECEBIMENTO, html:x => x.DATA_RECEBIMENTO ? fD(x.DATA_RECEBIMENTO) : `<span class="pill warn">sem data</span>`},
+    {h:"Deadline", v:x => x.DEADLINE, html:x => x.DEADLINE ? fD(x.DEADLINE) : esc(x.PRAZO_OBS || "")},
+    {h:"Veículo", v:x => x.VEICULO}, {h:"Jornalista", v:x => x.NOME_JORNALISTA, html:x => jorLink(x.NOME_JORNALISTA, x.ID_JORNALISTA)},
+    {h:"Tema", v:x => x.TEMA || x.DESCRICAO, html:x => `<span title="${esc(x.DESCRICAO)}">${esc(x.TEMA || (x.DESCRICAO || "").slice(0, 80))}</span>`},
+    {h:"Natureza", v:x => x.NATUREZA, html:x => x.NATUREZA === "Sensível" ? `<span class="pill crit">Sensível</span>` : `<span class="pill">${esc(x.NATUREZA || "")}</span>`},
+    {h:"Área", v:x => x.AREA}, {h:"Porta-voz", v:x => x.PORTA_VOZ}, {h:"Recomendação", v:x => x.RECOMENDACAO}, {h:"Status", v:x => x.STATUS, html:x => pillSt(x.STATUS)}, {h:"Responsável", v:x => x.RESPONSAVEL}
+  ], lista, {sort:{i:0, dir:-1}})}`;
+}
+
+/* ---------- 7.5 Iniciativas ---------- */
+function pgIni(){
+  const f = F(), q = ST.iBusca.toLowerCase();
+  const areas = (D.listas.AREAS || []).filter(a => f.ini.some(i => i.AREA === a));
+  const stOrd = (D.listas.STATUS || []).filter(s => f.ini.some(i => i.STATUS === s)).concat(f.ini.some(i => !i.STATUS) ? ["Sem status"] : []);
+  const mx = `<div class="tbl-wrap"><table class="t mx"><thead><tr><th>Área</th>${stOrd.map(s => `<th class="num">${esc(s)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+    ${areas.map(a => { const rs = f.ini.filter(i => i.AREA === a); return `<tr><td>${esc(a)}</td>${stOrd.map(s => { const n = rs.filter(i => (i.STATUS || "Sem status") === s).length;
+      return `<td class="c" style="background:${n ? `rgba(37,125,224,${Math.min(.12 + n / 20, .55)})` : "transparent"}" data-tip="<b>${esc(a)}</b><br>${esc(s)}: ${n}">${n || ""}</td>`; }).join("")}<td class="c"><b>${rs.length}</b></td></tr>`; }).join("")}
+  </tbody></table></div>`;
+  const tipos = [...new Set(f.ini.map(i => i.TIPO_INICIATIVA).filter(Boolean))].sort(), sts = [...new Set(f.ini.map(i => i.STATUS || "Sem status"))].sort();
+  const lista = f.ini.filter(i => (!ST.iTipo || i.TIPO_INICIATIVA === ST.iTipo) && (!ST.iStatus || (i.STATUS || "Sem status") === ST.iStatus) &&
+    (!q || [i.NOME_INICIATIVA, i.DESCRICAO, i.PORTA_VOZ, i.MARCA_PRODUTO].join(" ").toLowerCase().includes(q)));
+  return `<h2 class="page-title">Iniciativas</h2>
+  <p class="page-lead">Pautas proativas, branded content, eventos de imprensa, coletivas, press kits, eventos de mercado e premiações, por área e andamento.</p>
+  <div style="margin-bottom:16px">${card("Andamento por área", "Quantidade de iniciativas em cada status. Cor mais forte = mais iniciativas.", mx)}</div>
+  <div class="grid g2" style="margin-bottom:16px">
+    ${card("Por tipo de iniciativa", "", hbars(countBy(f.ini, i => i.TIPO_INICIATIVA).map(([l, v]) => ({l, v}))))}
+    ${card("Por marca/produto", "Vibra = institucional.", hbars(countBy(f.ini, i => i.MARCA_PRODUTO).map(([l, v]) => ({l, v}))))}
+  </div>
+  <div class="filters no-print" style="padding:0 0 12px">
+    <label>Tipo<select data-st="iTipo"><option value="">Todos</option>${tipos.map(s => `<option ${ST.iTipo === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Status<select data-st="iStatus"><option value="">Todos</option>${sts.map(s => `<option ${ST.iStatus === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Buscar<input data-st="iBusca" value="${esc(ST.iBusca)}" placeholder="nome, descrição, porta-voz"></label>
+  </div>
+  ${table("iniciativas", "Iniciativas", [
+    {h:"Iniciativa", v:i => i.NOME_INICIATIVA, html:i => `<span title="${esc(i.DESCRICAO)}">${esc(i.NOME_INICIATIVA)}</span>`},
+    {h:"Tipo", v:i => i.TIPO_INICIATIVA}, {h:"Área", v:i => i.AREA}, {h:"Marca/produto", v:i => i.MARCA_PRODUTO}, {h:"Prioridade", v:i => num(i.PRIORIDADE), num:1},
+    {h:"Quando", v:i => i.DATA_REF, html:i => i.DATA_INICIO ? fD(i.DATA_INICIO) + (i.DATA_FIM ? " a " + fD(i.DATA_FIM) : "") : (i.MES ? `${esc(i.MES)}/${i.ANO || ""}` : `<span class="pill warn">sem mês</span>`)},
+    {h:"Porta-voz", v:i => [i.PORTA_VOZ, i.PORTA_VOZ_2].filter(Boolean).join(", ")}, {h:"Status", v:i => i.STATUS, html:i => pillSt(i.STATUS)},
+    {h:"Responsável", v:i => [i.RESPONSAVEL, i.RESPONSAVEL_2].filter(Boolean).join(", ")}, {h:"Acionados", v:i => num(i.QTD_ACIONAMENTOS) || null, num:1}
+  ], lista, {sort:{i:5, dir:-1}})}`;
+}
+
+/* ---------- 7.6 Porta-vozes ---------- */
+function pgPV(){
+  const f = F();
+  const rows = D.pv.filter(p => !["n/a", "VPs", "Personagens"].includes(p.NOME)).map(p => {
+    const n = p.NOME, ini = f.ini.filter(i => i.PORTA_VOZ === n || i.PORTA_VOZ_2 === n).length, vp = f.ini.filter(i => i.VP_RESPONSAVEL === n).length;
+    const dem = f.dem.filter(x => x.PORTA_VOZ === n).length, enc = f.enc.filter(e => e.PORTA_VOZ === n || e.PORTA_VOZ_2 === n).length, age = f.age.filter(a => a.PORTA_VOZ === n || a.PORTA_VOZ_2 === n).length;
+    return {p, ini, vp, dem, enc, age, tot: ini + dem + enc + age};
+  }).filter(r => r.tot || r.vp);
+  return `<h2 class="page-title">Porta-vozes</h2>
+  <p class="page-lead">Exposição de cada executivo: em quantas iniciativas, demandas, encontros e compromissos de agenda ele aparece.</p>
+  <div class="grid g2" style="margin-bottom:16px">
+    ${card("Presença total por porta-voz", "Iniciativas + demandas + encontros + agenda.", hbars(rows.slice().sort((a, b) => b.tot - a.tot).filter(r => r.tot).slice(0, 15).map(r => ({l:r.p.NOME, v:r.tot,
+      tip:`<b>${esc(r.p.NOME)}</b><br>Iniciativas: ${r.ini}<br>Demandas: ${r.dem}<br>Encontros: ${r.enc}<br>Agenda: ${r.age}`}))))}
+    ${card("Demandas da imprensa por porta-voz", "Quem foi indicado como fonte.", hbars(countBy(f.dem.filter(x => x.PORTA_VOZ && x.PORTA_VOZ !== "n/a"), x => x.PORTA_VOZ).map(([l, v]) => ({l, v}))))}
+  </div>
+  ${table("porta_vozes", "Porta-vozes", [
+    {h:"Porta-voz", v:r => r.p.NOME}, {h:"Cargo", v:r => r.p.CARGO}, {h:"Área", v:r => r.p.AREA},
+    {h:"Iniciativas (porta-voz)", v:r => r.ini, num:1}, {h:"Iniciativas (VP resp.)", v:r => r.vp, num:1}, {h:"Demandas", v:r => r.dem, num:1}, {h:"Encontros", v:r => r.enc, num:1}, {h:"Agenda", v:r => r.age, num:1}, {h:"Total", v:r => r.tot, num:1}
+  ], rows, {sort:{i:8, dir:-1}})}`;
+}
+
+/* ---------- 7.7 Agenda ---------- */
+function eventosDoDia(iso, f){
+  const out = [];
+  f.age.forEach(a => { if (!a.DATA_INICIO) return; const fim = a.DATA_FIM || a.DATA_INICIO; if (iso >= a.DATA_INICIO && iso <= fim) out.push({t:a.ITEM, k:a.TIPO_AGENDA, pv:a.PORTA_VOZ, di:a.DATA_INICIO, df:a.DATA_FIM}); });
+  if (ST.calIni) f.ini.forEach(i => { if (!i.DATA_INICIO) return; const fim = i.DATA_FIM || i.DATA_INICIO; if (iso >= i.DATA_INICIO && iso <= fim) out.push({t:i.NOME_INICIATIVA, k:i.TIPO_INICIATIVA, pv:i.PORTA_VOZ, di:i.DATA_INICIO, df:i.DATA_FIM}); });
+  return out;
+}
+const COR_AG = {"Resultados Vibra":"var(--s7)", "Patrocínio":"var(--s2)", "Evento de mercado":"var(--s1)", "Entrevista / gravação":"var(--s3)", "Encontro de relacionamento":"var(--s3)",
+  "Premiação / Ranking":"var(--s4)", "Divulgação":"var(--s5)", "Data comemorativa":"var(--neutral)", "Contexto (calendário)":"var(--neutral)", "Período de silêncio":"var(--crit)"};
+function pgAgenda(){
+  const f = F();
+  if (ST.calY == null){ const hoje = new Date(); const datas = D.age.map(a => a.DATA_INICIO).filter(Boolean).sort();
+    const iso = hoje.toISOString().slice(0, 10); const ref = datas.length && (iso < datas[0] || iso > datas.at(-1)) ? datas.at(-1) : iso;
+    ST.calY = Number(ref.slice(0, 4)); ST.calM = Number(ref.slice(5, 7)) - 1; }
+  const y = ST.calY, m = ST.calM, first = new Date(Date.UTC(y, m, 1)), start = first.getUTCDay(), dias = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const hojeIso = new Date().toISOString().slice(0, 10);
+  let cells = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d => `<div class="dh">${d}</div>`).join("");
+  for (let i = 0; i < 42; i++){
+    const dd = i - start + 1; if (i >= 35 && dd > dias) break;
+    if (dd < 1 || dd > dias){ cells += `<div class="d out"></div>`; continue; }
+    const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`, evs = eventosDoDia(iso, f);
+    cells += `<div class="d ${iso === hojeIso ? "today" : ""}"><span class="num">${dd}</span>${evs.slice(0, 4).map(e => `<span class="ev" style="border-left-color:${COR_AG[e.k] || "var(--s1)"}" data-tip="<b>${esc(e.t)}</b><br>${esc(e.k || "")}${e.pv ? "<br>Porta-voz: " + esc(e.pv) : ""}<br>${fD(e.di)}${e.df ? " a " + fD(e.df) : ""}">${esc(e.t)}</span>`).join("")}${evs.length > 4 ? `<div class="more">+${evs.length - 4} itens</div>` : ""}</div>`;
+  }
+  const doMes = f.age.filter(a => a.DATA_INICIO && a.DATA_INICIO.slice(0, 7) <= `${y}-${String(m + 1).padStart(2, "0")}` && (a.DATA_FIM || a.DATA_INICIO).slice(0, 7) >= `${y}-${String(m + 1).padStart(2, "0")}`);
+  const semData = f.age.filter(a => !a.DATA_INICIO);
+  const tiposPresentes = Object.keys(COR_AG).filter(k => f.age.some(a => a.TIPO_AGENDA === k));
+  return `<h2 class="page-title">Agenda</h2>
+  <p class="page-lead">Calendário montado a partir da aba 08_AGENDA. Compromissos de vários dias aparecem em todos os dias do período.</p>
+  <div class="card">
+    <div class="cal-nav no-print"><button class="btn small" id="calPrev">‹ Mês anterior</button><h3>${MESES[m]} ${y}</h3><button class="btn small" id="calNext">Próximo mês ›</button>
+      <label style="font-size:12px;margin-left:auto"><input type="checkbox" id="calIni" ${ST.calIni ? "checked" : ""}> incluir iniciativas com data</label></div>
+        <div class="cal">${cells}</div>
+    <div class="legend">${tiposPresentes.map(k => `<span><i style="background:${COR_AG[k]}"></i>${esc(k)}</span>`).join("")}</div>
+  </div>
+  <div style="margin-top:16px">${table("agenda_mes", `Itens de ${MESES[m]} ${y}`, [
+    {h:"Início", v:a => a.DATA_INICIO, html:a => fD(a.DATA_INICIO)}, {h:"Fim", v:a => a.DATA_FIM, html:a => fD(a.DATA_FIM)}, {h:"Item", v:a => a.ITEM}, {h:"Tipo", v:a => a.TIPO_AGENDA},
+    {h:"Porta-voz", v:a => [a.PORTA_VOZ, a.PORTA_VOZ_2].filter(Boolean).join(", ")}, {h:"Área", v:a => a.AREA}
+  ], doMes, {sort:{i:0, dir:1}})}</div>
+  ${semData.length ? `<div style="margin-top:16px">${table("agenda_sem_data", "Itens sem data definida", [{h:"Item", v:a => a.ITEM}, {h:"Tipo", v:a => a.TIPO_AGENDA}, {h:"Observação", v:a => a.OBSERVACOES}], semData)}</div>` : ""}`;
+}
+
+/* ---------- 7.8 Jornalistas + ficha ---------- */
+function pgJor(){
+  const q = ST.jBusca.toLowerCase();
+  const lista = D.jor.filter(j => !q || [j.NOME_COMPLETO, j.VEICULO, j.EDITORIA, j.NOMES_ALTERNATIVOS, j.VEICULOS_ANTERIORES].join(" ").toLowerCase().includes(q));
+  return `<h2 class="page-title">Jornalistas</h2>
+  <p class="page-lead">Toda a base de contatos. Clique no nome para abrir a ficha individual, pronta para imprimir e levar para uma reunião.</p>
+  <div class="filters no-print" style="padding:0 0 12px"><label>Buscar<input data-st="jBusca" value="${esc(ST.jBusca)}" placeholder="nome, veículo, editoria" style="min-width:280px"></label></div>
+  ${table("jornalistas", "Jornalistas", [
+    {h:"Nome", v:j => j.NOME_COMPLETO, html:j => jorLink(j.NOME_COMPLETO, j.ID_JORNALISTA)}, {h:"Veículo", v:j => j.VEICULO}, {h:"Segmento", v:j => j.SEGMENTO_VEICULO}, {h:"Editoria", v:j => j.EDITORIA},
+    {h:"Convites", v:j => j.QTD_CONVITES, num:1}, {h:"Aceites", v:j => j.QTD_ACEITES, num:1}, {h:"Press kits", v:j => j.QTD_PRESS_KITS, num:1}, {h:"Demandas", v:j => j.QTD_DEMANDAS, num:1}, {h:"Encontros", v:j => j.QTD_ENCONTROS, num:1},
+    {h:"Interações", v:j => j.TOTAL_INTERACOES, num:1}, {h:"Ficha", v:j => Math.round(j.PCT * 100), num:1, html:j => fP(j.PCT)}
+  ], lista, {sort:{i:9, dir:-1}})}`;
+}
+function abrirFicha(id){ ST.jor = id; ST.page = "ficha"; render(); window.scrollTo(0, 0); }
+function pgFicha(){
+  const j = D.jorById.get(ST.jor); if (!j) return `<div class="empty">Jornalista não encontrado.</div>`;
+  const aci = D.aci.filter(a => a.ID_JORNALISTA === j.ID_JORNALISTA), dem = D.dem.filter(x => x.ID_JORNALISTA === j.ID_JORNALISTA), enc = D.enc.filter(e => e.ID_JORNALISTA === j.ID_JORNALISTA);
+  const areas = [...new Set([...aci.map(a => a._area), ...dem.map(x => x.AREA)].filter(Boolean))];
+  const pvs = [...new Set([...dem.map(x => x.PORTA_VOZ), ...enc.map(e => e.PORTA_VOZ)].filter(p => p && p !== "n/a"))];
+  const resp = aci.filter(a => RESP.has(a.STATUS)), ace = resp.filter(a => a.STATUS === "Aceito").length;
+  const sec = (t, b) => `<div class="sec"><h4>${t}</h4>${b}</div>`;
+  const mini = (head, rows) => rows.length ? `<table class="t"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<div class="empty">Nenhum registro.</div>`;
+  return `<div class="no-print" style="margin-bottom:12px"><button class="btn small" data-page="jor">‹ Voltar para jornalistas</button> <button class="btn small" onclick="window.print()">⎙ Imprimir / salvar PDF</button></div>
+  <div class="ficha">
+    <h2>${esc(j.NOME_COMPLETO)}</h2>
+    <div class="meta">${esc(j.VEICULO || "Sem veículo")}${j.EDITORIA ? " · " + esc(j.EDITORIA) : ""}${j.CARGO ? " · " + esc(j.CARGO) : ""}${j.TIPO_CONTATO ? " · " + esc(j.TIPO_CONTATO) : ""}</div>
+    <div class="meta" style="font-size:12px">${j.VEICULOS_ANTERIORES ? `Veículos anteriores: ${esc(j.VEICULOS_ANTERIORES)} · ` : ""}Ficha preenchida: ${fP(j.PCT)} <span class="prog"><span style="width:${j.PCT * 100}%"></span></span> · ${esc(j.ID_JORNALISTA)}</div>
+    ${sec("Histórico em números", `<div class="nums"><div><b>${aci.filter(a => a.TIPO_ACIONAMENTO !== "Envio de press kit").length}</b><span>convites</span></div><div><b>${resp.length ? fP(ace / resp.length) : "–"}</b><span>aceite (${ace} de ${resp.length})</span></div>
+      <div><b>${aci.filter(a => a.TIPO_ACIONAMENTO === "Envio de press kit").length}</b><span>press kits</span></div><div><b>${dem.length}</b><span>demandas</span></div><div><b>${enc.length}</b><span>encontros</span></div></div>`)}
+    ${sec("Áreas e porta-vozes com quem já se relacionou", `<p>${areas.length ? areas.map(a => `<span class="pill blue">${esc(a)}</span>`).join(" ") : `<span class="muted">—</span>`}</p><p>${pvs.length ? pvs.map(p => `<span class="pill">${esc(p)}</span>`).join(" ") : `<span class="muted">Nenhum porta-voz registrado.</span>`}</p>`)}
+    ${sec("Convites e press kits", mini(["Iniciativa", "Tipo", "Ano", "Status", "Veículo na época"], aci.map(a => [esc(a.INICIATIVA), esc(a.TIPO_ACIONAMENTO), a._ano || "", pillSt(a.STATUS), esc(a._veic)])))}
+    ${sec("Demandas", mini(["Data", "Tema", "Porta-voz", "Recomendação", "Status"], dem.map(x => [fD(x.DATA_RECEBIMENTO), esc(x.TEMA || x.DESCRICAO), esc(x.PORTA_VOZ), esc(x.RECOMENDACAO), pillSt(x.STATUS)])))}
+    ${sec("Encontros", mini(["Quando", "Porta-voz", "Formato", "Pauta", "Status"], enc.map(e => [e.DATA ? fD(e.DATA) : `${esc(e.MES || "")}/${e.ANO || ""}`, esc(e.PORTA_VOZ), esc(e.FORMATO), esc(e.PAUTA), pillSt(e.STATUS)])))}
+    ${sec("Perfil", `<p><b>Interesses:</b> ${esc(j.INTERESSES) || `<span class="muted">não preenchido</span>`}</p><p><b>Observações:</b> ${esc(j.OBSERVACOES) || `<span class="muted">—</span>`}</p>`)}
+    <div class="qual">${sec("Objetivo do próximo encontro", `<div class="lines"></div><div class="lines"></div><div class="lines"></div>`)}${sec("Quebra-gelos e cuidados", `<div class="lines"></div><div class="lines"></div><div class="lines"></div>`)}</div>
+  </div>`;
+}
+
+/* ---------- 7.9 Pendências ---------- */
+function pgPend(){
+  const pend = pendencias();
+  const aciSem = countBy(D.aci.filter(a => !a.STATUS), a => a.INICIATIVA);
+  const rev = [];
+  [["Jornalistas", D.jor, x => x.NOME_COMPLETO, "ID_JORNALISTA"], ["Iniciativas", D.ini, x => x.NOME_INICIATIVA, "ID_INICIATIVA"], ["Acionamentos", D.aci, x => `${x.NOME_JORNALISTA} · ${x.INICIATIVA}`, "ID_REGISTRO"],
+   ["Demandas", D.dem, x => `${x.VEICULO || ""} · ${x.TEMA || ""}`, "ID_DEMANDA"], ["Encontros", D.enc, x => x.NOME_JORNALISTA, "ID_ENCONTRO"], ["Agenda", D.age, x => x.ITEM, "ID_AGENDA"], ["Porta-vozes", D.pv, x => x.NOME, "ID_PORTA_VOZ"]]
+   .forEach(([aba, arr, nm, idk]) => arr.filter(x => x.REVISAR).forEach(x => rev.push({aba, id:x[idk], nome:nm(x), nota:x.REVISAR})));
+  return `<h2 class="page-title">Pendências da base</h2>
+  <p class="page-lead">O que falta preencher e o que isso impede o painel de mostrar. Esta página ignora os filtros de ano e área: mostra a base inteira.</p>
+  <div class="kpis">${pend.map(p => kpi(p.t, fN(p.n), esc(p.imp))).join("")}</div>
+  <div class="grid g2">
+    ${card("Convites sem status, por iniciativa", "Preencher em 05_ACIONAMENTOS, coluna STATUS.", hbars(aciSem.map(([l, v]) => ({l, v})), {color:"var(--warn)"}))}
+    ${table("ini_sem_mes", "Iniciativas sem mês", [{h:"ID", v:i => i.ID_INICIATIVA}, {h:"Iniciativa", v:i => i.NOME_INICIATIVA}, {h:"Tipo", v:i => i.TIPO_INICIATIVA}, {h:"Área", v:i => i.AREA}],
+      D.ini.filter(i => !i.MES && !i.DATA_INICIO))}
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    ${table("dem_incompletas", "Demandas incompletas", [{h:"ID", v:x => x.ID_DEMANDA}, {h:"Veículo", v:x => x.VEICULO}, {h:"Tema", v:x => x.TEMA || x.DESCRICAO},
+      {h:"Falta", v:x => [!x.DATA_RECEBIMENTO && "data", !x.STATUS && "status", !x.RECOMENDACAO && "recomendação"].filter(Boolean).join(", ")}],
+      D.dem.filter(x => !x.DATA_RECEBIMENTO || !x.STATUS || !x.RECOMENDACAO))}
+    ${table("enc_sem_status", "Encontros sem status", [{h:"ID", v:e => e.ID_ENCONTRO}, {h:"Jornalista", v:e => e.NOME_JORNALISTA}, {h:"Porta-voz", v:e => e.PORTA_VOZ}, {h:"Quando", v:e => e.DATA ? fD(e.DATA) : `${e.MES || ""}/${e.ANO || ""}`}],
+      D.enc.filter(e => !e.STATUS))}
+  </div>
+  <div style="margin-top:16px">${table("revisar", "Registros marcados em REVISAR", [{h:"Aba", v:r => r.aba}, {h:"ID", v:r => r.id}, {h:"Registro", v:r => r.nome}, {h:"O que revisar", v:r => r.nota}], rev)}</div>`;
+}
+
+/* =====================================================================
+   8. NAVEGAÇÃO E MONTAGEM
+   ===================================================================== */
+function irPara(p){ ST.page = p; render(); window.scrollTo(0, 0); }
+function render(){
+  $("#tabs").innerHTML = PAGES.map(([id, nome, , mark]) => `<button class="${ST.page === id || (ST.page === "ficha" && id === "jor") ? "on" : ""}" data-page="${id}">${esc(nome)}${mark && pendencias().length ? `<span class="dot" title="há pendências"></span>` : ""}</button>`).join("");
+  const pg = ST.page === "ficha" ? pgFicha : (PAGES.find(p => p[0] === ST.page) || PAGES[0])[2];
+  $("#gfilters").classList.toggle("hidden", ["pend", "ficha", "jor"].includes(ST.page));
+  $("#page").innerHTML = pg();
+  $("#page").querySelectorAll("[data-st]").forEach(el => {
+    const k = el.dataset.st;
+    if (el.tagName === "INPUT"){ let t; el.oninput = () => { clearTimeout(t); t = setTimeout(() => { ST[k] = el.value; const pos = el.selectionStart; render(); const n = $(`[data-st="${k}"]`); if (n){ n.focus(); n.setSelectionRange(pos, pos); } }, 250); }; }
+    else el.onchange = () => { ST[k] = el.value; render(); };
+  });
+  if (ST.page === "agenda"){
+    $("#calPrev").onclick = () => { ST.calM--; if (ST.calM < 0){ ST.calM = 11; ST.calY--; } render(); };
+    $("#calNext").onclick = () => { ST.calM++; if (ST.calM > 11){ ST.calM = 0; ST.calY++; } render(); };
+    $("#calIni").onchange = e => { ST.calIni = e.target.checked; render(); };
+  }
+}
+function montarFiltros(){
+  const anos = [...new Set([...D.ini, ...D.aci, ...D.dem, ...D.enc, ...D.age].map(x => x._ano).filter(Boolean))].sort((a, b) => b - a);
+  $("#fAno").innerHTML = `<option value="">Todos</option>` + anos.map(a => `<option ${String(a) === ST.ano ? "selected" : ""}>${a}</option>`).join("");
+  $("#fArea").innerHTML = `<option value="">Todas</option>` + (D.listas.AREAS || []).map(a => `<option ${a === ST.area ? "selected" : ""}>${esc(a)}</option>`).join("");
+  $("#fAno").onchange = e => { ST.ano = e.target.value; render(); };
+  $("#fArea").onchange = e => { ST.area = e.target.value; render(); };
+}
+function iniciarApp(api, token){
+  API = api; TOKEN = token; D = preparar(api);
+  ss.set("vibra_tok", token);
+  $("#gate").classList.add("hidden"); $("#app").classList.remove("hidden");
+  const [dt, hr] = api.gerado_em.split("T");
+  $("#snap").textContent = `Dados da planilha de ${fD(dt)} às ${hr.slice(0, 5)} · ${fN(D.jor.length)} jornalistas · ${fN(D.aci.length)} acionamentos · ${fN(D.dem.length)} demandas`;
+  montarFiltros(); render();
+}
+$("#btnReload").onclick = async () => { const b = $("#btnReload"); b.disabled = true; b.textContent = "Atualizando…";
+  try { const api = await buscarDados(TOKEN); iniciarApp(api, TOKEN); } catch(err){ alert("Não foi possível atualizar: " + err.message); }
+  b.disabled = false; b.textContent = "↻ Atualizar dados"; };
+$("#btnPrint").onclick = () => window.print();
+$("#btnLogout").onclick = () => { ss.del("vibra_tok"); location.reload(); };
+
+/* =====================================================================
+   9. PARTIDA
+   ===================================================================== */
+(async function(){
+  if (!window.crypto || !crypto.subtle){ $("#gate").innerHTML = `<div class="gate-card"><h1>Navegador sem suporte</h1><p>Abra o painel pelo endereço https do GitHub Pages, num navegador atualizado (Chrome, Edge, Firefox ou Safari).</p></div>`; return; }
+  if (!CONFIG.cofre){ gateSetup(); return; }
+  const tok = ss.get("vibra_tok");
+  if (tok){ $("#gate").innerHTML = `<div class="gate-card"><h1>Carregando…</h1><p>Buscando os dados mais recentes da planilha.</p></div>`; await entrar(tok); return; }
+  gateLogin();
+})();
+</script>
+</body>
+</html>
